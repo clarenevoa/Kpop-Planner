@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>K-Pop Fun Planner 🍭</title>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --pink: #ff85a2;
+            --purple: #b185ff;
+            --mint: #85ffda;
+            --yellow: #ffeb85;
+            --bg: #fdf6ff;
+            --card-bg: #ffffff;
+            --text: #4a4a4a;
+        }
+
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0; padding: 20px;
+        }
+
+        .main-layout {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 25px;
+            max-width: 1300px;
+            margin: 0 auto;
+        }
+
+        h1, h2 { color: var(--pink); text-align: center; }
+
+        .panel {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+            border: 2px solid #eee;
+        }
+
+        /* Estilo dos botões de navegação do calendário */
+        .cal-nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        .btn-nav {
+            background: var(--bg);
+            border: 2px solid var(--pink);
+            color: var(--pink);
+            padding: 5px 12px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            box-shadow: none;
+        }
+        .btn-nav:hover { background: var(--pink); color: white; }
+
+        button {
+            border: none;
+            padding: 10px 15px;
+            border-radius: 50px;
+            font-family: 'Quicksand', sans-serif;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 0 rgba(0,0,0,0.1);
+        }
+        button:active { transform: translateY(2px); box-shadow: none; }
+        .btn-main { background: var(--pink); color: white; }
+        .btn-mint { background: var(--mint); color: #2d6b59; }
+        .btn-purple { background: var(--purple); color: white; }
+        .btn-edit { background: var(--yellow); color: #856d00; }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 5px;
+        }
+        .cal-day {
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            border-radius: 8px;
+            background: #f9f9f9;
+        }
+        .cal-has-event { 
+            background: var(--yellow); 
+            border: 2px solid var(--pink); 
+            font-weight: bold; 
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .cal-has-event:hover { transform: scale(1.1); }
+
+        details { background: #f9f9f9; border-radius: 12px; padding: 10px; margin-bottom: 10px; }
+        summary { font-weight: 700; cursor: pointer; color: var(--purple); }
+
+        .month-title {
+            background: var(--mint);
+            padding: 8px 20px;
+            border-radius: 50px;
+            display: inline-block;
+            margin: 20px 0 10px 0;
+            font-weight: 700;
+            font-size: 0.9rem;
+        }
+        .schedule-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+        }
+        .card { background: white; border-radius: 20px; overflow: hidden; border: 3px solid #eee; }
+        .card.is-ready { border-color: var(--mint); }
+        .img-container { width: 100%; aspect-ratio: 1 / 1; overflow: hidden; }
+        .img-container img { width: 100%; height: 100%; object-fit: cover; }
+        .card-info { padding: 15px; }
+
+        .input-group { display: flex; flex-direction: column; gap: 5px; margin-bottom: 15px; }
+        input, select { padding: 12px; border-radius: 12px; border: 2px solid #eee; outline: none; font-family: 'Quicksand'; }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0; top: 0;
+            width: 100%; height: 100%;
+            background-color: rgba(0,0,0,0.4);
+            backdrop-filter: blur(5px);
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-content {
+            background-color: white;
+            padding: 30px;
+            border-radius: 30px;
+            width: 90%;
+            max-width: 400px;
+            border: 4px solid var(--pink);
+            text-align: center;
+        }
+        .modal-list { text-align: left; margin: 20px 0; padding: 0; list-style: none; }
+        .modal-list li { padding: 10px; border-bottom: 1px dashed #eee; font-weight: 600; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>🍭 My K-Pop Planner</h1>
+    </header>
+
+    <div class="main-layout">
+        <aside>
+            <div class="panel">
+                <h2>📅 Calendário</h2>
+                <div class="cal-nav">
+                    <button class="btn-nav" onclick="changeMonth(-1)">❮</button>
+                    <div id="calMonth" style="font-weight:700;"></div>
+                    <button class="btn-nav" onclick="changeMonth(1)">❯</button>
+                </div>
+                <div class="calendar-grid" id="calendarGrid"></div>
+            </div>
+
+            <details class="panel" open>
+                <summary>👥 Lista de Membros</summary>
+                <div id="membersList" style="margin:10px 0; font-size: 14px; line-height: 1.8;"></div>
+                <div class="input-group">
+                    <input type="text" id="mName" placeholder="Nome do Membro">
+                    <input type="text" id="mEmoji" placeholder="Emoji (ex: 💎)">
+                    <button class="btn-main" onclick="addMember()">+ Adicionar</button>
+                </div>
+            </details>
+        </aside>
+
+        <main>
+            <div class="panel">
+                <h2 id="formTitle">✨ Novo Agendamento</h2>
+                <input type="hidden" id="editShowId">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                    <div class="input-group">
+                        <label>Quem?</label>
+                        <select id="sMember"></select>
+                    </div>
+                    <div class="input-group">
+                        <label>Quando?</label>
+                        <input type="text" id="sTime" placeholder="dd/mm 00:00">
+                    </div>
+                    <div class="input-group">
+                        <label>Onde?</label>
+                        <input type="text" id="sLoc" placeholder="Ex: Allianz Parque">
+                    </div>
+                    <div class="input-group">
+                        <label>Foto</label>
+                        <input type="text" id="sPhoto" placeholder="Link da imagem">
+                    </div>
+                </div>
+                <button class="btn-purple" style="width:100%" id="btnSave" onclick="saveShow()">Confirmar Show</button>
+            </div>
+
+            <div id="scheduleOutput"></div>
+        </main>
+    </div>
+
+    <div id="eventModal" class="modal">
+        <div class="modal-content">
+            <h2 id="modalDateTitle" style="margin-top:0">Shows do Dia</h2>
+            <ul id="modalList" class="modal-list"></ul>
+            <button class="btn-main" onclick="closeModal()">Fechar</button>
+        </div>
+    </div>
+
+    <script>
+        let members = JSON.parse(localStorage.getItem('kp_fun_members')) || [];
+        let shows = JSON.parse(localStorage.getItem('kp_fun_shows')) || [];
+        
+        // Controle de data do calendário
+        let currentCalDate = new Date();
+
+        function save() {
+            localStorage.setItem('kp_fun_members', JSON.stringify(members));
+            localStorage.setItem('kp_fun_shows', JSON.stringify(shows));
+            renderAll();
+        }
+
+        function addMember() {
+            const name = document.getElementById('mName').value;
+            const emoji = document.getElementById('mEmoji').value || '✨';
+            if(!name) return;
+            members.push({ id: Date.now(), name, emoji });
+            document.getElementById('mName').value = '';
+            save();
+        }
+
+        function deleteMember(id) {
+            members = members.filter(m => m.id !== id);
+            save();
+        }
+
+        function renderMembers() {
+            const list = document.getElementById('membersList');
+            const select = document.getElementById('sMember');
+            list.innerHTML = '';
+            select.innerHTML = '<option value="">Selecione o Idol</option>';
+            members.forEach(m => {
+                list.innerHTML += `<div>• ${m.name} ${m.emoji} <span onclick="deleteMember(${m.id})" style="cursor:pointer; color:red; font-size:10px; margin-left:5px;">(excluir)</span></div>`;
+                select.innerHTML += `<option value="${m.id}">${m.name} ${m.emoji}</option>`;
+            });
+        }
+
+        function renderSchedule() {
+            const container = document.getElementById('scheduleOutput');
+            container.innerHTML = '';
+            const sorted = [...shows].sort((a,b) => {
+                const [dA, mA] = a.time.split(' ')[0].split('/');
+                const [dB, mB] = b.time.split(' ')[0].split('/');
+                return (mA + dA) - (mB + dB);
+            });
+            
+            let currentMonthName = "";
+            sorted.forEach(s => {
+                const member = members.find(m => m.id === s.memberId);
+                if(!member) return;
+                const [datePart, timePart] = s.time.split(' ');
+                const month = datePart.split('/')[1];
+                const tempDate = new Date(2026, month - 1, 1);
+                const mTitle = tempDate.toLocaleString('pt-BR', { month: 'long' }).toUpperCase();
+
+                if(mTitle !== currentMonthName) {
+                    container.innerHTML += `<div class="month-title">${mTitle}</div><div class="schedule-grid" id="grid-${mTitle}"></div>`;
+                    currentMonthName = mTitle;
+                }
+
+                const grid = document.getElementById(`grid-${mTitle}`);
+                grid.innerHTML += `
+                    <div class="card ${s.isReady ? 'is-ready' : ''}">
+                        <div class="img-container"><img src="${s.photo || 'https://via.placeholder.com/300'}"></div>
+                        <div class="card-info">
+                            <div style="font-weight:700;">${member.name} ${member.emoji}</div>
+                            <div style="color:var(--pink); font-size:14px; margin:5px 0;">📅 ${datePart} | ⏰ ${timePart || '--:--'}</div>
+                            <div style="font-size:13px; color:#888;">📍 ${s.location}</div>
+                            <div style="margin-top:10px; display:flex; gap:5px;">
+                                <button class="btn-mint" onclick="toggleReady(${s.id})" style="flex:2">${s.isReady ? 'Concluído!' : 'Check'}</button>
+                                <button class="btn-edit" onclick="prepareEdit(${s.id})" style="flex:1">✎</button>
+                                <button onclick="deleteShow(${s.id})" style="background:#eee; flex:1">🗑️</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function saveShow() {
+            const id = document.getElementById('editShowId').value;
+            const memberId = document.getElementById('sMember').value;
+            const time = document.getElementById('sTime').value;
+            const location = document.getElementById('sLoc').value;
+            const photo = document.getElementById('sPhoto').value;
+            if(!memberId || !time) return alert("Preencha Idol e Data!");
+
+            if(id) {
+                const index = shows.findIndex(s => s.id == id);
+                shows[index] = { ...shows[index], memberId: parseInt(memberId), time, location, photo };
+            } else {
+                shows.push({ id: Date.now(), memberId: parseInt(memberId), time, location, photo, isReady: false });
+            }
+            document.getElementById('editShowId').value = '';
+            document.getElementById('sTime').value = '';
+            document.getElementById('sLoc').value = '';
+            document.getElementById('sPhoto').value = '';
+            save();
+        }
+
+        function changeMonth(offset) {
+            currentCalDate.setMonth(currentCalDate.getMonth() + offset);
+            renderCalendar();
+        }
+
+        function renderCalendar() {
+            const grid = document.getElementById('calendarGrid');
+            const monthText = document.getElementById('calMonth');
+            const year = currentCalDate.getFullYear();
+            const month = currentCalDate.getMonth();
+            
+            monthText.innerText = currentCalDate.toLocaleString('pt-BR', {month:'long'}).toUpperCase();
+            grid.innerHTML = '';
+            
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            
+            for(let i=1; i<=daysInMonth; i++) {
+                const dayStr = String(i).padStart(2, '0');
+                const monthStr = String(month + 1).padStart(2, '0');
+                const dateKey = `${dayStr}/${monthStr}`;
+                const hasEvent = shows.some(s => s.time.startsWith(dateKey));
+                
+                const dayEl = document.createElement('div');
+                dayEl.className = `cal-day ${hasEvent ? 'cal-has-event' : ''}`;
+                dayEl.innerText = i;
+                if(hasEvent) dayEl.onclick = () => openModal(dateKey);
+                grid.appendChild(dayEl);
+            }
+        }
+
+        function openModal(dateKey) {
+            const modal = document.getElementById('eventModal');
+            const list = document.getElementById('modalList');
+            document.getElementById('modalDateTitle').innerText = `Shows em ${dateKey}`;
+            list.innerHTML = '';
+            const dayShows = shows.filter(s => s.time.startsWith(dateKey));
+            dayShows.forEach(s => {
+                const m = members.find(mem => mem.id === s.memberId);
+                const time = s.time.split(' ')[1] || '--:--';
+                list.innerHTML += `<li>🎤 ${m ? m.name : 'Idol'} - ${time}</li>`;
+            });
+            modal.style.display = 'flex';
+        }
+
+        function closeModal() { document.getElementById('eventModal').style.display = 'none'; }
+        window.onclick = function(e) { if (e.target.className == 'modal') closeModal(); }
+        
+        function prepareEdit(id) {
+            const s = shows.find(show => show.id === id);
+            document.getElementById('editShowId').value = s.id;
+            document.getElementById('sMember').value = s.memberId;
+            document.getElementById('sTime').value = s.time;
+            document.getElementById('sLoc').value = s.location;
+            document.getElementById('sPhoto').value = s.photo;
+            window.scrollTo({top: 0, behavior: 'smooth'});
+        }
+
+        function toggleReady(id) {
+            const s = shows.find(s => s.id === id);
+            s.isReady = !s.isReady;
+            save();
+        }
+
+        function deleteShow(id) {
+            shows = shows.filter(s => s.id !== id);
+            save();
+        }
+
+        function renderAll() {
+            renderMembers();
+            renderSchedule();
+            renderCalendar();
+        }
+
+        renderAll();
+    </script>
+</body>
+</html>
